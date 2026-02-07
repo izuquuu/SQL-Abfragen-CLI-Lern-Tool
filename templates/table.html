@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Table: {{ table }}</title>
+    <style>
+      body{font-family:Segoe UI, Arial, sans-serif;margin:20px}
+      .table-wrap{overflow:auto;max-width:100%}
+      table{border-collapse:collapse;width:100%;min-width:800px}
+      th,td{border:1px solid #ddd;padding:8px;text-align:left}
+      th{background:#f4f4f4;position:sticky;top:0;z-index:2}
+      tbody tr:nth-child(odd){background:#ffffff}
+      tbody tr:nth-child(even){background:#f7f9fb}
+      .table-title{margin-bottom:12px}
+    </style>
+  </head>
+  <body>
+    <a href="/?db={{ db_mode }}">← Zurück</a>
+    <h1 class="table-title">Table: {{ table }} <span style="font-size:14px;color:#888">({{ db_mode }} DB)</span></h1>
+    <p>Spalten: {{ columns|join(', ') }}</p>
+    <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+        {% for c in columns %}
+          <th>{{ c }}</th>
+        {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+        {% for c in columns %}
+          <td>{{ r[c] }}</td>
+        {% endfor %}
+        </tr>
+      {% else %}
+        <tr><td colspan="{{ columns|length }}">Keine Daten</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </body>
+</html>

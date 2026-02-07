@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SQL-Lern DB - Tabellen</title>
+    <style>
+      body {
+        font-family:
+          Segoe UI,
+          Arial,
+          sans-serif;
+        margin: 24px;
+      }
+      a {
+        color: #0066cc;
+      }
+      ul {
+        line-height: 1.8;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>ER-Modell (Tabellen & Beziehungen)</h1>
+    <p>
+      <label for="db-select">Datenbank:</label>
+      <select id="db-select" onchange="switchDB()" style="padding:6px 12px;border-radius:4px;background:#0b1220;color:#ffd966;border:1px solid #ffd966;font-size:14px;cursor:pointer">
+        <option value="learning" {% if db_mode == 'learning' %}selected{% endif %}>Learning DB</option>
+        <option value="custom" {% if db_mode == 'custom' %}selected{% endif %}>Custom DB</option>
+      </select>
+      <span style="margin-left:16px">Ziehe die Tabellen per Drag & Drop, um sie zu verschieben.</span>
+      <button class="reset-btn" onclick="resetLayout()">Layout zurücksetzen</button>
+    </p>
+
+    <div id="erm-area" style="position:relative;width:100%;height:90vh;overflow:auto;background:#071019">
+      <div id="erm-container" style="position:relative;min-width:2400px;min-height:2400px">
+        <svg id="erm-lines" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none"></svg>
+        <div id="erm-grid" style="position:relative;z-index:2">
+          {% for t in schema %}
+          <div class="table-box" id="table-{{ t.name }}" data-table="{{ t.name }}" data-index="{{ loop.index0 }}">
+            <div class="table-title"><a href="/table/{{ t.name }}?db={{ db_mode }}">{{ t.name }}</a></div>
+            <div class="table-columns">
+              {% for c in t.columns %}
+                <div class="col"><strong>{{ c.name }}</strong> <span class="type">{{ c.type }}</span>{% if c.pk %} <span class="pk">PK</span>{% endif %}</div>
+              {% endfor %}
+            </div>
+            <div class="table-fks" data-fks='{{ t.fks|tojson }}'></div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <style>
+      .table-box{position:absolute;background:#0b1220;color:#e6eef8;border-radius:6px;padding:10px 12px;box-shadow:0 3px 8px rgba(0,0,0,0.5);width:280px;cursor:move;user-select:none}
+      .table-box.dragging{opacity:0.7;box-shadow:0 8px 16px rgba(0,0,0,0.7)}
+      .table-title{font-weight:700;color:#ffd966;margin-bottom:8px;font-size:15px}
+      .table-columns{font-size:13px;line-height:1.6;max-height:200px;overflow-y:auto}
+      .type{color:#9fb3c8;font-style:italic;margin-left:6px}
+      .pk{background:#3a86ff;color:#fff;padding:2px 6px;border-radius:3px;font-size:11px;margin-left:6px}
+      body{background:#071019;color:#e6eef8;margin:20px}
+      a{color:#ffd966;text-decoration:none}
+      a:hover{text-decoration:underline}
+      h1,p{margin-left:4px}
+      .reset-btn{background:#ff6b6b;color:#fff;border:none;padding:8px 16px;border-radius:4px;cursor:pointer;margin-left:8px;font-size:14px}
+      .reset-btn:hover{background:#ff5252}
+    </style>
+
+    <script>
+      let draggedElement = null;
+      let offsetX = 0, offsetY = 0;
+
+      // Position tables in grid layout with spacing
+      function layoutTables(){
+        const boxes = document.querySelectorAll('.table-box');
+        const colsPerRow = 4;
+        const horizontalSpacing = 350;
+        const verticalSpacing = 300;
+        const offsetX = 40;
+        const offsetY = 40;
+
+        // Load saved positions from localStorage
+        const savedPositions = JSON.parse(localStorage.getItem('ermPositions') || '{}');
+
+        boxes.forEach((box,i)=>{
+          const tableName = box.dataset.table;
+          if(savedPositions[tableName]){
+            box.style.left = savedPositions[tableName].left + 'px';
+            box.style.top = savedPositions[tableName].top + 'px';
+          } else {
+            const row = Math.floor(i / colsPerRow);
+            const col = i % colsPerRow;
+            box.style.left = (offsetX + col * horizontalSpacing) + 'px';
+            box.style.top = (offsetY + row * verticalSpacing) + 'px';
+          }
+        });
+      }
+
+      // Save current positions to localStorage
+      function savePositions(){
+        const boxes = document.querySelectorAll('.table-box');
+        const positions = {};
+        boxes.forEach(box=>{
+          positions[box.dataset.table] = {
+            left: parseInt(box.style.left),
+            top: parseInt(box.style.top)
+          };
+        });
+        localStorage.setItem('ermPositions', JSON.stringify(positions));
+      }
+
+      // Reset layout
+      function resetLayout(){
+        localStorage.removeItem('ermPositions');
+        layoutTables();
+        drawLines();
+      }
+
+      // Drag & Drop functionality
+      function makeDraggable(element){
+        element.addEventListener('mousedown', function(e){
+          // Don't drag if clicking on a link
+          if(e.target.tagName === 'A') return;
+          
+          draggedElement = element;
+          const rect = element.getBoundingClientRect();
+          const container = document.getElementById('erm-area');
+          const containerRect = container.getBoundingClientRect();
+          
+          offsetX = e.clientX - rect.left;
+          offsetY = e.clientY - rect.top;
+          
+          element.classList.add('dragging');
+          e.preventDefault();
+        });
+      }
+
+      document.addEventListener('mousemove', function(e){
+        if(!draggedElement) return;
+        
+        const container = document.getElementById('erm-area');
+        const containerRect = container.getBoundingClientRect();
+        
+        let newX = e.clientX - containerRect.left - offsetX + container.scrollLeft;
+        let newY = e.clientY - containerRect.top - offsetY + container.scrollTop;
+        
+        // Keep within bounds
+        newX = Math.max(0, newX);
+        newY = Math.max(0, newY);
+        
+        draggedElement.style.left = newX + 'px';
+        draggedElement.style.top = newY + 'px';
+        
+        drawLines();
+      });
+
+      document.addEventListener('mouseup', function(){
+        if(draggedElement){
+          draggedElement.classList.remove('dragging');
+          savePositions();
+          draggedElement = null;
+        }
+      });
+
+      // Draw FK lines after layout
+      function drawLines(){
+        const svg = document.getElementById('erm-lines');
+        while(svg.firstChild) svg.removeChild(svg.firstChild);
+        const boxes = document.querySelectorAll('.table-box');
+        const index = {};
+        boxes.forEach(b=>{ index[b.dataset.table]=b.getBoundingClientRect(); });
+        // compute SVG offset relative to container
+        const container = document.getElementById('erm-container').getBoundingClientRect();
+
+        boxes.forEach(b=>{
+          const fksNode = b.querySelector('.table-fks');
+          if(!fksNode) return;
+          let fks = [];
+          try{ fks = JSON.parse(fksNode.getAttribute('data-fks')||'[]'); }catch(e){ }
+          fks.forEach(fk=>{
+            const fromBox = index[b.dataset.table];
+            const toBox = index[fk.table];
+            if(!fromBox || !toBox) return;
+            const x1 = fromBox.right - container.left - 8;
+            const y1 = fromBox.top + (fromBox.height/2) - container.top;
+            const x2 = toBox.left - container.left + 8;
+            const y2 = toBox.top + (toBox.height/2) - container.top;
+
+            const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+            const dx = Math.abs(x2-x1)/2;
+            const d = `M ${x1} ${y1} C ${x1+dx} ${y1} ${x2-dx} ${y2} ${x2} ${y2}`;
+            path.setAttribute('d', d);
+            path.setAttribute('stroke', '#8bd3ff');
+            path.setAttribute('fill', 'transparent');
+            path.setAttribute('stroke-width', '2');
+            svg.appendChild(path);
+          });
+        });
+      }
+      
+      window.addEventListener('load', ()=>{ 
+        layoutTables(); 
+        drawLines(); 
+        document.querySelectorAll('.table-box').forEach(makeDraggable);
+        window.addEventListener('resize', drawLines); 
+      });
+
+      function switchDB(){
+        const sel = document.getElementById('db-select');
+        window.location.href = '/?db=' + sel.value;
+      }
+    </script>
+  </body>
+</html>

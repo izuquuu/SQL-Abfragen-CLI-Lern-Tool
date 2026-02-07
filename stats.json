@@ -1,0 +1,47 @@
+{
+  "tasks_solved": 4,
+  "tasks_attempted": 9,
+  "current_streak": 0,
+  "keywords_covered": [
+    "COUNT",
+    "AVG",
+    "FROM",
+    "GROUP BY",
+    "AND",
+    "WHERE",
+    "SELECT",
+    "HAVING"
+  ],
+  "task_history": [
+    {
+      "task": "Zeige alle Studenten mit ihrem Fachbereichsnamen. Verwende einen INNER JOIN.",
+      "user_query": "SELECT * FROM Studenten INNER JOIN Fachbereiche ON Studenten.fachbereich_id = Fachbereiche.fachbereich_id",
+      "correct": false,
+      "timestamp": "2026-02-07T18:43:23.971536"
+    },
+    {
+      "task": "Zeige alle Produkte mit ihrem Kategorienamen.",
+      "user_query": "SELECT * FROM Produkte LEFT JOIN Kategorien ON Produkte.kategorie_id = Kategorien.kategorie_id",
+      "correct": false,
+      "timestamp": "2026-02-07T19:38:17.847063"
+    },
+    {
+      "task": "Zeige alle Produkte mit ihrem Kategorienamen.",
+      "user_query": "SELECT Produkte.name, Kategorien.name FROM Produkte LEFT JOIN Kategorien ON Produkte.kategorie_id = Kategorien.kategorie_id",
+      "correct": false,
+      "timestamp": "2026-02-07T19:39:36.296164"
+    },
+    {
+      "task": "Finde alle Bestellungen die noch nicht versendet wurden (versanddatum ist NULL).",
+      "user_query": "SELECT * FROM Bestellungen where versanddatum = NULL",
+      "correct": false,
+      "timestamp": "2026-02-07T20:09:53.258636"
+    },
+    {
+      "task": "Finde alle Bestellungen die noch nicht versendet wurden (versanddatum ist NULL).",
+      "user_query": "SELECT * FROM Bestellungen where versanddatum = NULL",
+      "correct": false,
+      "timestamp": "2026-02-07T20:10:59.548816"
+    }
+  ]
+}
